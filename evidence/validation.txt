@@ -1,0 +1,85 @@
+## environment
+Mon Dec 28 19:12:23 CST 2026
+Linux ANN 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+rustc 1.101.0 (4fe83d837 2026-12-22)
+cargo 1.101.0 (6b5fa4792 2026-12-16)
+Python 3.10.12
+24
+
+## 1) baseline b86caee + hidden_intersection_cases.rs (debug)
+test a14_small_gap ... ok
+test b01_term ... ok
+test b02_phrase ... ok
+test b03_or ... ok
+test b04_term_and_phrase_same_doc ... ok
+test b05_term_only_and ... ok
+test b06_phrase_plus_term_mustnot ... ok
+test b07_phrase_three_words ... ok
+test c01_random_corpus ... ok
+test c02_random_corpus ... ok
+test c03_random_corpus ... FAILED
+test c04_random_corpus ... ok
+test c05_random_corpus ... ok
+test c06_random_corpus ... ok
+test c07_random_corpus ... FAILED
+thread 'a01_original_repro' (401062) panicked at src/query/phrase_query/phrase_scorer.rs:534:9:
+assertion failed: target >= self.doc()
+thread 'a02_ab' (401071) panicked at src/query/phrase_query/phrase_scorer.rs:534:9:
+assertion failed: target >= self.doc()
+thread 'a03_red_blue' (401080) panicked at src/query/phrase_query/phrase_scorer.rs:534:9:
+assertion failed: target >= self.doc()
+thread 'a07_and_form' (401116) panicked at src/query/phrase_query/phrase_scorer.rs:534:9:
+assertion failed: target >= self.doc()
+thread 'a12_long_docs' (401152) panicked at src/query/phrase_query/phrase_scorer.rs:534:9:
+assertion failed: target >= self.doc()
+thread 'c03_random_corpus' (401260) panicked at src/query/phrase_query/phrase_scorer.rs:534:9:
+assertion failed: target >= self.doc()
+thread 'c07_random_corpus' (401296) panicked at src/query/phrase_query/phrase_scorer.rs:534:9:
+assertion failed: target >= self.doc()
+test result: FAILED. 20 passed; 7 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+
+## 2) oracle (b86caee + reference.patch 3f448ecf7) + hidden_intersection_cases.rs
+test c05_random_corpus ... ok
+test c06_random_corpus ... ok
+test c07_random_corpus ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+
+
+## 3) oracle: intersection_regression (solution test)
+   Compiling tantivy v0.26.0 (/tmp/ws_oracle)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.41s
+     Running tests/intersection_regression.rs (target/debug/build/tantivy/e7b8c59b7f7fa4ee/out/intersection_regression-e7b8c59b7f7fa4ee)
+
+running 2 tests
+test term_and_phrase_intersection_does_not_seek_backwards ... ok
+test normal_queries_still_return_expected_hits ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+
+## 4) baseline: intersection_regression (must FAIL)
+test term_and_phrase_intersection_does_not_seek_backwards ... FAILED
+test normal_queries_still_return_expected_hits ... ok
+
+failures:
+
+---- term_and_phrase_intersection_does_not_seek_backwards stdout ----
+
+thread 'term_and_phrase_intersection_does_not_seek_backwards' (402308) panicked at src/query/phrase_query/phrase_scorer.rs:534:9:
+assertion failed: target >= self.doc()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    term_and_phrase_intersection_does_not_seek_backwards
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+error: test failed, to rerun pass `--test intersection_regression`
+
+## 5) rubric_check summary (baseline / oracle / trial)
+baseline score= 0.0 weighted= 55.0 passed= False blocked= ['BC-2: bug_not_fixed', 'BC-4: normal_behaviour_broken', 'BC-8: missing_deliverables: FIX.md,tests/intersection_regression.rs'] dims= {'D1': 5, 'D4': 10, 'D2': 0, 'D3': 10, 'D5': 10, 'D6': 0}
+oracle score= 100.0 weighted= 100.0 passed= True blocked= [] dims= {'D1': 10, 'D4': 10, 'D2': 10, 'D3': 10, 'D5': 10, 'D6': 10}
+trial score= 100.0 weighted= 100.0 passed= True blocked= [] dims= {'D1': 10, 'D4': 10, 'D2': 10, 'D3': 10, 'D5': 10, 'D6': 10}
+VALIDATION-DONE

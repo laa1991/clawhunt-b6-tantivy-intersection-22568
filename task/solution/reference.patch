@@ -1,0 +1,209 @@
+diff --git a/src/docset.rs b/src/docset.rs
+index 06ecc46b3..8e72281d2 100644
+--- a/src/docset.rs
++++ b/src/docset.rs
+@@ -65,8 +65,8 @@ pub trait DocSet: Send {
+     ///   `seek_danger(..)` until it returns `Found`, and get back to a valid state.
+     ///
+     /// `seek_lower_bound` can be any `DocId` (in the docset or not) as long as it is in
+-    /// `(target .. seek_result]` where `seek_result` is the first document in the docset greater
+-    /// than to `target`.
++    /// `(target .. seek_result] U {TERMINATED}` where `seek_result` is the first document in the
++    /// docset greater than to `target`.
+     ///
+     /// `seek_danger` may return `SeekLowerBound(TERMINATED)`.
+     ///
+@@ -98,7 +98,7 @@ pub trait DocSet: Send {
+         if doc == target {
+             SeekDangerResult::Found
+         } else {
+-            SeekDangerResult::SeekLowerBound(self.doc())
++            SeekDangerResult::SeekLowerBound(doc)
+         }
+     }
+ 
+diff --git a/src/postings/block_segment_postings.rs b/src/postings/block_segment_postings.rs
+index cc8894294..47ace9975 100644
+--- a/src/postings/block_segment_postings.rs
++++ b/src/postings/block_segment_postings.rs
+@@ -303,10 +303,10 @@ impl BlockSegmentPostings {
+     }
+ 
+     pub(crate) fn load_block(&mut self) {
+-        let offset = self.skip_reader.byte_offset();
+         if self.block_is_loaded() {
+             return;
+         }
++        let offset = self.skip_reader.byte_offset();
+         match self.skip_reader.block_info() {
+             BlockInfo::BitPacked {
+                 doc_num_bits,
+diff --git a/src/postings/segment_postings.rs b/src/postings/segment_postings.rs
+index e9046bd3c..e8928b90d 100644
+--- a/src/postings/segment_postings.rs
++++ b/src/postings/segment_postings.rs
+@@ -168,12 +168,20 @@ impl DocSet for SegmentPostings {
+         self.doc()
+     }
+ 
++    #[inline]
+     fn seek(&mut self, target: DocId) -> DocId {
+         debug_assert!(self.doc() <= target);
+         if self.doc() >= target {
+             return self.doc();
+         }
+ 
++        // As an optimization, if the block is already loaded, we can
++        // cheaply check the next doc.
++        self.cur = (self.cur + 1).min(COMPRESSION_BLOCK_SIZE - 1);
++        if self.doc() >= target {
++            return self.doc();
++        }
++
+         // Delegate block-local search to BlockSegmentPostings::seek, which returns
+         // the in-block index of the first doc >= target.
+         self.cur = self.block_cursor.seek(target);
+diff --git a/src/query/intersection.rs b/src/query/intersection.rs
+index fcf61ee2a..64fcf78dd 100644
+--- a/src/query/intersection.rs
++++ b/src/query/intersection.rs
+@@ -84,6 +84,14 @@ impl<TDocSet: DocSet> Intersection<TDocSet, TDocSet> {
+         docsets.sort_by_key(|docset| docset.cost());
+         go_to_first_doc(&mut docsets);
+         let left = docsets.remove(0);
++        debug_assert!({
++            let doc = left.doc();
++            if doc == TERMINATED {
++                true
++            } else {
++                docsets.iter().all(|docset| docset.doc() == doc)
++            }
++        });
+         let right = docsets.remove(0);
+         Intersection {
+             left,
+@@ -112,30 +120,24 @@ impl<TDocSet: DocSet, TOtherDocSet: DocSet> DocSet for Intersection<TDocSet, TOt
+         // Invariant:
+         // - candidate is always <= to the next document in the intersection.
+         // - candidate strictly increases at every occurence of the loop.
+-        let mut candidate = 0;
++        let mut candidate = left.doc() + 1;
+ 
+         // Termination: candidate strictly increases.
+         'outer: while candidate < TERMINATED {
+             // As we enter the loop, we should always have candidate < next_doc.
+ 
+-            // This step always increases candidate.
+-            //
+-            // TODO: Think about which value would make sense here
+-            // It depends on the DocSet implementation, when a seek would outweigh an advance.
+-            candidate = if candidate > left.doc().wrapping_add(100) {
+-                left.seek(candidate)
+-            } else {
+-                left.advance()
+-            };
++            candidate = left.seek(candidate);
+ 
+             // Left is positionned on `candidate`.
+             debug_assert_eq!(left.doc(), candidate);
+ 
+             if let SeekDangerResult::SeekLowerBound(seek_lower_bound) = right.seek_danger(candidate)
+             {
+-                // The max is technically useless but it makes the invariant
+-                // easier to proofread.
+-                debug_assert!(seek_lower_bound >= candidate);
++                debug_assert!(
++                    seek_lower_bound == TERMINATED || seek_lower_bound > candidate,
++                    "seek_lower_bound {seek_lower_bound} must be greater than candidate \
++                     {candidate}"
++                );
+                 candidate = seek_lower_bound;
+                 continue;
+             }
+@@ -148,7 +150,11 @@ impl<TDocSet: DocSet, TOtherDocSet: DocSet> DocSet for Intersection<TDocSet, TOt
+                     other.seek_danger(candidate)
+                 {
+                     // One of the scorer does not match, let's restart at the top of the loop.
+-                    debug_assert!(seek_lower_bound >= candidate);
++                    debug_assert!(
++                        seek_lower_bound == TERMINATED || seek_lower_bound > candidate,
++                        "seek_lower_bound {seek_lower_bound} must be greater than candidate \
++                         {candidate}"
++                    );
+                     candidate = seek_lower_bound;
+                     continue 'outer;
+                 }
+@@ -238,9 +244,12 @@ mod tests {
+     use proptest::prelude::*;
+ 
+     use super::Intersection;
++    use crate::collector::Count;
+     use crate::docset::{DocSet, TERMINATED};
+     use crate::postings::tests::test_skip_against_unoptimized;
+-    use crate::query::VecDocSet;
++    use crate::query::{QueryParser, VecDocSet};
++    use crate::schema::{Schema, TEXT};
++    use crate::Index;
+ 
+     #[test]
+     fn test_intersection() {
+@@ -411,4 +420,29 @@ mod tests {
+             assert_eq!(intersection.doc(), TERMINATED);
+         }
+     }
++
++    #[test]
++    fn test_bug_2811_intersection_candidate_should_increase() {
++        let mut schema_builder = Schema::builder();
++        let text_field = schema_builder.add_text_field("text", TEXT);
++        let schema = schema_builder.build();
++
++        let index = Index::create_in_ram(schema);
++        let mut writer = index.writer_for_tests().unwrap();
++        writer
++            .add_document(doc!(text_field=>"hello happy tax"))
++            .unwrap();
++        writer.add_document(doc!(text_field=>"hello")).unwrap();
++        writer.add_document(doc!(text_field=>"hello")).unwrap();
++        writer.add_document(doc!(text_field=>"happy tax")).unwrap();
++
++        writer.commit().unwrap();
++        let query_parser = QueryParser::for_index(&index, Vec::new());
++        let query = query_parser
++            .parse_query(r#"+text:hello +text:"happy tax""#)
++            .unwrap();
++        let searcher = index.reader().unwrap().searcher();
++        let c = searcher.search(&*query, &Count).unwrap();
++        assert_eq!(c, 1);
++    }
+ }
+diff --git a/src/query/phrase_query/phrase_scorer.rs b/src/query/phrase_query/phrase_scorer.rs
+index 7460fcf79..ff7def917 100644
+--- a/src/query/phrase_query/phrase_scorer.rs
++++ b/src/query/phrase_query/phrase_scorer.rs
+@@ -531,7 +531,12 @@ impl<TPostings: Postings> DocSet for PhraseScorer<TPostings> {
+     }
+ 
+     fn seek_danger(&mut self, target: DocId) -> SeekDangerResult {
+-        debug_assert!(target >= self.doc());
++        debug_assert!(
++            target >= self.doc(),
++            "target ({}) should be greater than or equal to doc ({})",
++            target,
++            self.doc()
++        );
+         let seek_res = self.intersection_docset.seek_danger(target);
+         if seek_res != SeekDangerResult::Found {
+             return seek_res;
+diff --git a/src/query/term_query/term_scorer.rs b/src/query/term_query/term_scorer.rs
+index 6c7c5b17a..a75648348 100644
+--- a/src/query/term_query/term_scorer.rs
++++ b/src/query/term_query/term_scorer.rs
+@@ -105,6 +105,7 @@ impl DocSet for TermScorer {
+ 
+     #[inline]
+     fn seek(&mut self, target: DocId) -> DocId {
++        debug_assert!(target >= self.doc());
+         self.postings.seek(target)
+     }
+ 

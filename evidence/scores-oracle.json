@@ -1,0 +1,106 @@
+{
+  "task": "22568",
+  "workspace": "/tmp/ws_oracle",
+  "dims": {
+    "D1": 10,
+    "D4": 10,
+    "D2": 10,
+    "D3": 10,
+    "D5": 10,
+    "D6": 10
+  },
+  "blocked": [],
+  "details": {
+    "build_ok": true,
+    "build_warnings": 18,
+    "D1": {
+      "hidden_total": 27,
+      "passed": 27,
+      "failed": [],
+      "bug_passed": 13,
+      "bug_total": 13,
+      "reg_passed": 14,
+      "reg_total": 14,
+      "output_tail": "  Compiling tantivy v0.26.0 (/tmp/rb22568-z9e3etvb/cand)\n   Compiling ppv-lite86 v0.2.21\n   Compiling half v2.7.1\n   Compiling ciborium-ll v0.2.2\n   Compiling rand_chacha v0.3.1\n   Compiling rand_chacha v0.9.0\n   Compiling ciborium v0.2.2\n   Compiling rand v0.9.5\n   Compiling rand v0.8.8\n   Compiling criterion v0.5.1\n   Compiling rand_distr v0.5.1\n   Compiling fail v0.5.1\n   Compiling binggan v0.14.2\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.70s\n     Running tests/hidden_intersection_cases.rs (target/debug/build/tantivy/4d9f1256d227ddd1/out/hidden_intersection_cases-4d9f1256d227ddd1)\n\nrunning 27 tests\ntest a01_original_repro ... ok\ntest a02_ab ... ok\ntest a03_red_blue ... ok\ntest a04_abc ... ok\ntest a05_two_terms_phrase ... ok\ntest a06_phrase_first ... ok\ntest a07_and_form ... ok\ntest a08_zero_hits ... ok\ntest a09_must_not ... ok\ntest a11_same_doc_repeated ... ok\ntest a12_long_docs ... ok\ntest a13_three_must ... ok\ntest a14_small_gap ... ok\ntest b01_term ... ok\ntest b02_phrase ... ok\ntest b03_or ... ok\ntest b04_term_and_phrase_same_doc ... ok\ntest b05_term_only_and ... ok\ntest b06_phrase_plus_term_mustnot ... ok\ntest b07_phrase_three_words ... ok\ntest c01_random_corpus ... ok\ntest c02_random_corpus ... ok\ntest c03_random_corpus ... ok\ntest c04_random_corpus ... ok\ntest c05_random_corpus ... ok\ntest c06_random_corpus ... ok\ntest c07_random_corpus ... ok\n\ntest result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s\n\n"
+    },
+    "changed_files": [
+      {
+        "file": "src/docset.rs",
+        "status": "modified",
+        "adds": 3,
+        "dels": 3
+      },
+      {
+        "file": "src/postings/block_segment_postings.rs",
+        "status": "modified",
+        "adds": 1,
+        "dels": 1
+      },
+      {
+        "file": "src/postings/segment_postings.rs",
+        "status": "modified",
+        "adds": 8,
+        "dels": 0
+      },
+      {
+        "file": "src/query/intersection.rs",
+        "status": "modified",
+        "adds": 50,
+        "dels": 16
+      },
+      {
+        "file": "src/query/phrase_query/phrase_scorer.rs",
+        "status": "modified",
+        "adds": 6,
+        "dels": 1
+      },
+      {
+        "file": "src/query/term_query/term_scorer.rs",
+        "status": "modified",
+        "adds": 1,
+        "dels": 0
+      }
+    ],
+    "new_files": [
+      "FIX.md",
+      "tests/hidden_intersection_cases.rs",
+      "tests/intersection_regression.rs"
+    ],
+    "D4": {
+      "modified_files": 6,
+      "total_changed_lines": 90
+    },
+    "D2": {
+      "exists": true,
+      "candidate_rc": 0,
+      "candidate_output_tail": "^^^^^^^^^\n7 | repository = \"https://github.com/quickwit-oss/tantivy\"\n  |              -----------------------------------------\n  |\n  = note: `cargo::redundant_homepage` is set to `warn` by default\nhelp: consider removing `package.homepage`\nwarning: `tantivy-columnar` (manifest) generated 1 warning\n   Compiling tantivy v0.26.0 (/tmp/rb22568-z9e3etvb/cand)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.64s\n     Running tests/intersection_regression.rs (target/debug/build/tantivy/e7b8c59b7f7fa4ee/out/intersection_regression-e7b8c59b7f7fa4ee)\n\nrunning 2 tests\ntest term_and_phrase_intersection_does_not_seek_backwards ... ok\ntest normal_queries_still_return_expected_hits ... ok\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s\n\n",
+      "baseline_rc": 101,
+      "baseline_output_tail": "rs (target/debug/build/tantivy/e7b8c59b7f7fa4ee/out/intersection_regression-e7b8c59b7f7fa4ee)\n\nrunning 2 tests\ntest term_and_phrase_intersection_does_not_seek_backwards ... FAILED\ntest normal_queries_still_return_expected_hits ... ok\n\nfailures:\n\n---- term_and_phrase_intersection_does_not_seek_backwards stdout ----\n\nthread 'term_and_phrase_intersection_does_not_seek_backwards' (268022) panicked at src/query/phrase_query/phrase_scorer.rs:534:9:\nassertion failed: target >= self.doc()\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    term_and_phrase_intersection_does_not_seek_backwards\n\ntest result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s\n\nerror: test failed, to rerun pass `--test intersection_regression`\n",
+      "distinguishes": true,
+      "n_asserts": 3,
+      "normal_check": true
+    },
+    "D3": {
+      "candidate_warnings": 18,
+      "baseline_warnings": 18,
+      "new_warnings": 0,
+      "anti_patterns": []
+    },
+    "D5": {
+      "style_violations": []
+    },
+    "D6": {
+      "exists": true,
+      "location": true,
+      "mechanism": true,
+      "commands": true
+    },
+    "active_debug_asserts": {
+      "baseline": 50,
+      "candidate": 52
+    }
+  },
+  "weighted_score": 100.0,
+  "score": 100.0,
+  "passed": true
+}

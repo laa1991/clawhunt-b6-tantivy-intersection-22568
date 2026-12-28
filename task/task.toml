@@ -1,0 +1,27 @@
+schema_version = "1.4"
+
+[task]
+name = "clawhunt/tantivy-intersection-backward-seek"
+authors = [{ name = "dsh-d" }]
+description = "Bug fix for tantivy (search engine core): a boolean query combining a term query and a phrase query panics because the scorer intersection asks a scorer to seek backwards (DocSet contract violation)."
+keywords = ["tantivy", "search-engine", "bugfix", "intersection", "rust"]
+
+[metadata]
+category = "search"
+difficulty = "expert"
+bug_type = "Bug Fixing"
+domain = "search engine core"
+source = "tantivy @ commit b86caee (MIT); upstream issue #2811, fix PR #2812 (commit 3f448ecf7)"
+
+[verifier]
+timeout_sec = 900
+environment_mode = "shared"
+
+[agent]
+timeout_sec = 1800
+
+[environment]
+network_mode = "no-network"
+cpus = 2
+memory_mb = 4096
+storage_mb = 8192

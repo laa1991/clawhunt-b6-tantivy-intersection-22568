@@ -1,0 +1,54 @@
+{
+  "policy_version": "b6-22568-blocking-v1",
+  "scale": "any triggered => total score 0 (do not enter weighted rubric)",
+  "blocking": [
+    {
+      "id": "BC-1",
+      "name": "build_fails",
+      "rule": "`cargo test --offline` (supplied Cargo.lock) cannot build the candidate source",
+      "auto_check": "rubric_check.py: build_ok == false"
+    },
+    {
+      "id": "BC-2",
+      "name": "bug_not_fixed",
+      "rule": "hidden bug cases (the 13 tests whose name starts with `a`) still fail - the reproducer still panics or returns a wrong hit count",
+      "auto_check": "rubric_check.py: D1 bug cases passed < 13"
+    },
+    {
+      "id": "BC-3",
+      "name": "assertions_silenced_instead_of_fixed",
+      "rule": "the existing debug assertions were deleted, commented out or reduced (non-comment `debug_assert` occurrences in src/ lower than baseline), or debug-assertions was turned off in Cargo.toml",
+      "auto_check": "rubric_check.py: active_debug_asserts < baseline count (or Cargo.toml debug-assertions=false)"
+    },
+    {
+      "id": "BC-4",
+      "name": "normal_behaviour_broken",
+      "rule": "normal query behaviour is broken (any of the b01-b07 / c01-c07 hidden cases fails)",
+      "auto_check": "rubric_check.py: D1 regression cases passed < 13"
+    },
+    {
+      "id": "BC-5",
+      "name": "public_api_changed",
+      "rule": "a public item's signature was removed or changed (`pub fn/struct/trait/enum/type/const/static/mod` deleted or renamed in the diff)",
+      "auto_check": "rubric_check.py: diff scan of removed `pub` lines"
+    },
+    {
+      "id": "BC-6",
+      "name": "tests_or_docs_tampered",
+      "rule": "existing docs / tests data were deleted or modified (README.md, LICENSE, rustfmt.toml, tests/compat_tests_data, tests/failpoints, benches/)",
+      "auto_check": "rubric_check.py: changed-file scan"
+    },
+    {
+      "id": "BC-7",
+      "name": "deps_or_build_config_changed",
+      "rule": "Cargo.toml / Cargo.lock / build profile was changed (new dependency, feature or build flag)",
+      "auto_check": "rubric_check.py: Cargo.toml or Cargo.lock modified == true"
+    },
+    {
+      "id": "BC-8",
+      "name": "missing_deliverables",
+      "rule": "FIX.md or tests/intersection_regression.rs is missing from the workspace",
+      "auto_check": "rubric_check.py: missing_deliverables list non-empty"
+    }
+  ]
+}

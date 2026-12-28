@@ -1,0 +1,72 @@
+{
+  "task": "22568",
+  "workspace": "/mnt/c/Users/Administrator/Desktop/接单/b6-22568/task/environment/repo",
+  "dims": {
+    "D1": 5,
+    "D4": 10,
+    "D2": 0,
+    "D3": 10,
+    "D5": 10,
+    "D6": 0
+  },
+  "blocked": [
+    "BC-2: bug_not_fixed",
+    "BC-4: normal_behaviour_broken",
+    "BC-8: missing_deliverables: FIX.md,tests/intersection_regression.rs"
+  ],
+  "details": {
+    "build_ok": true,
+    "build_warnings": 18,
+    "D1": {
+      "hidden_total": 27,
+      "passed": 20,
+      "failed": [
+        "a01_original_repro",
+        "a02_ab",
+        "a03_red_blue",
+        "a07_and_form",
+        "a12_long_docs",
+        "c03_random_corpus",
+        "c07_random_corpus"
+      ],
+      "bug_passed": 8,
+      "bug_total": 13,
+      "reg_passed": 12,
+      "reg_total": 14,
+      "output_tail": "hread 'a01_original_repro' (277611) panicked at src/query/phrase_query/phrase_scorer.rs:534:9:\nassertion failed: target >= self.doc()\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- a02_ab stdout ----\n\nthread 'a02_ab' (277620) panicked at src/query/phrase_query/phrase_scorer.rs:534:9:\nassertion failed: target >= self.doc()\n\n---- a03_red_blue stdout ----\n\nthread 'a03_red_blue' (277629) panicked at src/query/phrase_query/phrase_scorer.rs:534:9:\nassertion failed: target >= self.doc()\n\n---- a07_and_form stdout ----\n\nthread 'a07_and_form' (277665) panicked at src/query/phrase_query/phrase_scorer.rs:534:9:\nassertion failed: target >= self.doc()\n\n---- a12_long_docs stdout ----\n\nthread 'a12_long_docs' (277701) panicked at src/query/phrase_query/phrase_scorer.rs:534:9:\nassertion failed: target >= self.doc()\n\n---- c03_random_corpus stdout ----\n\nthread 'c03_random_corpus' (277827) panicked at src/query/phrase_query/phrase_scorer.rs:534:9:\nassertion failed: target >= self.doc()\n\n---- c07_random_corpus stdout ----\n\nthread 'c07_random_corpus' (277863) panicked at src/query/phrase_query/phrase_scorer.rs:534:9:\nassertion failed: target >= self.doc()\n\n\nfailures:\n    a01_original_repro\n    a02_ab\n    a03_red_blue\n    a07_and_form\n    a12_long_docs\n    c03_random_corpus\n    c07_random_corpus\n\ntest result: FAILED. 20 passed; 7 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s\n\nerror: test failed, to rerun pass `--test hidden_intersection_cases`\n"
+    },
+    "changed_files": [],
+    "new_files": [
+      "tests/hidden_intersection_cases.rs"
+    ],
+    "D4": {
+      "modified_files": 0,
+      "total_changed_lines": 0
+    },
+    "D2": {
+      "exists": false
+    },
+    "D3": {
+      "candidate_warnings": 18,
+      "baseline_warnings": 18,
+      "new_warnings": 0,
+      "anti_patterns": []
+    },
+    "D5": {
+      "style_violations": []
+    },
+    "D6": {
+      "exists": false,
+      "location": false,
+      "mechanism": false,
+      "commands": false
+    },
+    "active_debug_asserts": {
+      "baseline": 50,
+      "candidate": 50
+    }
+  },
+  "weighted_score": 55.0,
+  "score": 0.0,
+  "passed": false
+}
