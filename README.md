@@ -24,7 +24,7 @@ candidate doc id 被另一个 scorer 的 `seek_danger` 推前之后，下一轮 
 |---|---|
 | `task/instruction.md` | 题面：现象 + 最小复现 + 要交的东西 + 约束（禁止删断言、禁止动 Cargo） |
 | `task/task.toml` | Harbor v1.4 配置（no-network · 2 CPU · 4 GB · verifier shared） |
-| `task/environment/Dockerfile` | `rust:1.85-slim-bookworm` + build-essential/git/patch/python3；`COPY repo/` + `cargo fetch --locked` + `cargo build --offline` + git init |
+| `task/environment/Dockerfile` | `rust:1.90-slim-bookworm` + build-essential/git/patch/python3；`COPY repo/` + `cargo fetch --locked` + `cargo build --offline` + git init |
 | `task/environment/repo/` | tantivy @ `b86caee` 原版源码（31 MB，含 `Cargo.lock`） |
 | `task/solution/` | 参考解：`solve.sh` · `reference.patch`（= `git diff b86caee 3f448ecf7`，6 文件 +69/−20）+ `intersection_regression.rs` + `FIX.md` |
 | `task/tests/` | 隐藏验证：`test.sh` → `check.py` → `hidden_intersection_cases.rs`（27 个 `#[test]`：13 bug 类 + 7 普通行为 + 7 随机语料） |

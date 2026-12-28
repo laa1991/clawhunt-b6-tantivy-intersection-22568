@@ -83,3 +83,29 @@ baseline score= 0.0 weighted= 55.0 passed= False blocked= ['BC-2: bug_not_fixed'
 oracle score= 100.0 weighted= 100.0 passed= True blocked= [] dims= {'D1': 10, 'D4': 10, 'D2': 10, 'D3': 10, 'D5': 10, 'D6': 10}
 trial score= 100.0 weighted= 100.0 passed= True blocked= [] dims= {'D1': 10, 'D4': 10, 'D2': 10, 'D3': 10, 'D5': 10, 'D6': 10}
 VALIDATION-DONE
+
+## 6) Docker / Harbor flow (task/environment/Dockerfile -> image b6-22568-env)
+
+[image] FROM rust:1.90-slim-bookworm
+  cargo 1.90.0 (840b83a10 2025-07-30) / rustc 1.90.0 (1159e78c4 2025-09-14)
+  /workspace = tantivy @ b86caee + Cargo.lock; git log: 4d02026 tantivy 0.26.0-dev @ b86caee
+  RUN cargo fetch --locked && cargo build --offline => Finished dev profile in 15.62s (layer DONE 60.1s)
+
+[pristine image] docker run --rm -v task/tests:/tests -v /tmp/logs22568a:/logs b6-22568-env bash /tests/test.sh
+hidden: 20/27 passed (expected 27)
+  failed: a01_original_repro, a02_ab, a03_red_blue, a07_and_form, a12_long_docs, c03_random_corpus, c07_random_corpus
+reward=0  (check.json ok=false, returncode=101)
+
+[oracle flow] docker run --rm -v task/tests:/tests -v task/solution:/solution ... b6-22568-env bash -c 'bash /solution/solve.sh && bash /tests/test.sh'
+patching file src/docset.rs
+patching file src/postings/block_segment_postings.rs
+patching file src/postings/segment_postings.rs
+patching file src/query/intersection.rs
+patching file src/query/phrase_query/phrase_scorer.rs
+patching file src/query/term_query/term_scorer.rs
+test term_and_phrase_intersection_does_not_seek_backwards ... ok
+test normal_queries_still_return_expected_hits ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+solve.sh done
+hidden: 27/27 passed (expected 27)
+reward=1  (check.json ok=true)

@@ -1,4 +1,4 @@
-FROM rust:1.85-slim-bookworm
+FROM rust:1.90-slim-bookworm
 
 ENV DEBIAN_FRONTEND=noninteractive
 

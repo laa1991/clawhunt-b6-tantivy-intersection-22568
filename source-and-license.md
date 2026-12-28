@@ -39,6 +39,8 @@ tantivy 的版权声明（全文见 `task/environment/repo/LICENSE`）：
 - 无真实生产数据、无凭证、无个人隐私；索引语料全部是 3–6 个英文单词的合成句子。
 - 无第三方（付费/受限）素材；全部为 tantivy MIT 代码与本文档作者原创文字。
 - 授权覆盖 AI 模型训练与评测，并允许改写加工（MIT）。
-- 环境为 `rust:1.85-slim-bookworm` + build-essential/git/patch/python3（Docker 镜像
+- 环境为 `rust:1.90-slim-bookworm` + build-essential/git/patch/python3（Docker 镜像
   构建时安装）；依赖由 `Cargo.lock` 固定并在镜像构建期 `cargo fetch --locked` 下载；
   运行期无网络（`task.toml` 的 `network_mode = "no-network"`）。
+  （`Cargo.lock` 里的 prettyplease 0.3.2 / time 0.3.55 / uuid 1.30.0 要求 rustc ≥ 1.89，
+  所以镜像用 1.90 而不是 tantivy 自己声明的 MSRV 1.85。）
