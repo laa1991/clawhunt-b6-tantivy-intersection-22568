@@ -1,7 +1,7 @@
 # 22568 交付 · tantivy 交集查询反向 seek —— 专家级「搜索引擎内核 · Bug Fixing」题（Harbor）
 
 仓库：https://github.com/laa1991/clawhunt-b6-tantivy-intersection-22568
-commit：`5497b4bc0c56724be8e2c9023dbffa9c01daf418`（main）
+commit：`f70d592e3f0202748a24d5f7d067657c91145192`（main）
 
 ## 一句话
 
@@ -20,7 +20,7 @@ candidate doc id 被另一个 scorer 的 `seek_danger` 推前之后，下一轮 
 - 任务（题面）：`task/instruction.md` —— 现象（panic 的原始复现：4 篇文档 + `+text:hello +text:"happy tax"` →
   期望 1 条命中）+ 最小复现代码 + 要交的三样（修源码 / `tests/intersection_regression.rs` / `FIX.md`）+ 约束
   （离线 `cargo test --offline`；不许改 Cargo.toml/Cargo.lock；不许删/注释 debug_assert；最小改动 + rustfmt 风格）
-- 环境：`task/environment/Dockerfile` —— `FROM rust:1.85-slim-bookworm` + build-essential / ca-certificates /
+- 环境：`task/environment/Dockerfile` —— `FROM rust:1.90-slim-bookworm` + build-essential / ca-certificates /
   git / patch / python3；`COPY repo/ /workspace/`（tantivy @ `b86caee` 原版源码 31 MB + `Cargo.lock`）；
   `RUN cargo fetch --locked && cargo build --offline`（依赖在镜像构建期下好，运行期 `CARGO_NET_OFFLINE=true`）；
   `git init` + 初始 commit
@@ -102,6 +102,36 @@ test result: FAILED. 1 passed; 1 failed; ...
 baseline score= 0.0 weighted= 55.0 passed= False blocked= ['BC-2: bug_not_fixed', 'BC-4: normal_behaviour_broken', 'BC-8: missing_deliverables: FIX.md,tests/intersection_regression.rs'] dims= {'D1': 5, 'D4': 10, 'D2': 0, 'D3': 10, 'D5': 10, 'D6': 0}
 oracle   score= 100.0 weighted= 100.0 passed= True blocked= [] dims= {'D1': 10, 'D4': 10, 'D2': 10, 'D3': 10, 'D5': 10, 'D6': 10}
 trial    score= 100.0 weighted= 100.0 passed= True blocked= [] dims= {'D1': 10, 'D4': 10, 'D2': 10, 'D3': 10, 'D5': 10, 'D6': 10}
+```
+
+## 二·B Docker / Harbor 流程实测（`task/environment/Dockerfile` → 镜像 `b6-22568-env`）
+
+镜像：`FROM rust:1.90-slim-bookworm` → `cargo 1.90.0` / `rustc 1.90.0`；`/workspace` = tantivy @ `b86caee`
++ `Cargo.lock`（镜像里 `git log` 一条：`4d02026 tantivy 0.26.0-dev @ b86caee`）；
+`RUN cargo fetch --locked && cargo build --offline` 在镜像构建期跑通（`Finished dev profile in 15.62s`）。
+（一开始用 `rust:1.85-slim-bookworm`，`cargo fetch --locked` 报 `prettyplease 0.3.2 requires rustc 1.88 /
+time 0.3.55 requires 1.88 / uuid 1.30.0 requires 1.89` —— `Cargo.lock` 是 2026-12 解析的，1.85 不够，换 1.90。）
+
+```
+[pristine image] docker run --rm -v task/tests:/tests -v /tmp/logs22568a:/logs b6-22568-env bash /tests/test.sh
+hidden: 20/27 passed (expected 27)
+  failed: a01_original_repro, a02_ab, a03_red_blue, a07_and_form, a12_long_docs, c03_random_corpus, c07_random_corpus
+reward=0   (check.json ok=false, returncode=101)
+
+[oracle flow] docker run --rm -v task/tests:/tests -v task/solution:/solution ... \
+    b6-22568-env bash -c 'bash /solution/solve.sh && bash /tests/test.sh'
+patching file src/docset.rs
+patching file src/postings/block_segment_postings.rs
+patching file src/postings/segment_postings.rs
+patching file src/query/intersection.rs
+patching file src/query/phrase_query/phrase_scorer.rs
+patching file src/query/term_query/term_scorer.rs
+test term_and_phrase_intersection_does_not_seek_backwards ... ok
+test normal_queries_still_return_expected_hits ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+solve.sh done
+hidden: 27/27 passed (expected 27)
+reward=1   (check.json ok=true)
 ```
 
 ## 三、文件清单（每个都在仓库里）
